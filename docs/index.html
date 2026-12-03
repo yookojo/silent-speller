@@ -62,6 +62,13 @@ kbd { font-family: inherit; font-size: 14px; padding: 0 5px; border: 1px solid #
 .text h2 { font-size: 22px; margin: 0 0 6px; }
 .text p { margin: 0 0 10px; }
 pre { background: #f4f4f4; border: 1px solid #ccc; padding: 10px 12px; overflow-x: auto; font: 14px/1.6 Menlo, Monaco, Consolas, monospace; }
+.text table.stats { border-collapse: collapse; width: 100%; margin: 6px 0 14px; font-size: 16.5px; }
+.text table.stats th, .text table.stats td { border: 1px solid #ccc; padding: 5px 8px; text-align: left; vertical-align: top; }
+.text table.stats th { background: #f2f2f2; }
+.text table.stats td.n { white-space: nowrap; }
+.text figure { margin: 8px 0 18px; }
+.text figure img { max-width: 100%; border: 1px solid #ddd; }
+.text figcaption { font-size: 15px; color: #555; margin-top: 3px; }
 footer { font-size: 14px; color: #666; padding: 4px 0 40px; }
 
 @media (max-width: 600px) {
@@ -77,7 +84,7 @@ footer { font-size: 14px; color: #666; padding: 4px 0 40px; }
   <header>
     <h1>Silent Speller</h1>
     <p>Type with your jaw using AirPods. No hands, no voice, no camera.</p>
-    <nav><a href="https://github.com/yookojo/silent-speller">Source code on GitHub</a> <a href="#install">Install</a> <a href="#how">How it works</a></nav>
+    <nav><a href="https://github.com/yookojo/silent-speller">Source code on GitHub</a> <a href="#install">Install</a> <a href="#how">How it works</a> <a href="#results">Results</a></nav>
   </header>
   <hr>
 
@@ -117,6 +124,33 @@ footer { font-size: 14px; color: #666; padding: 4px 0 40px; }
       <p>Press <kbd>P</kbd> on the panel to see the probabilities change as you answer.</p>
     </section>
 
+    <hr>
+    <section id="results">
+      <h2>Results</h2>
+      <p>The whole design rests on one estimate: the number of questions per letter is about the bits needed per letter (from the language model) divided by the bits one answer delivers (from the detector). It predicts typing speed before any live typing, and the live test checks it.</p>
+      <table class="stats">
+        <tr><th>Measurement</th><th>Value</th></tr>
+        <tr><td>Language model, held-out phrases</td><td class="n">2.30 bits per letter (guessing blind: 4.75)</td></tr>
+        <tr><td>Detector, tested in a new sitting with head turns, nods and talking</td><td class="n">misses 9.3%, false alarms 7.2%</td></tr>
+        <tr><td>Information per answer from the detector</td><td class="n">0.65 bits (a perfect switch: 1)</td></tr>
+        <tr><td>Predicted questions per letter</td><td class="n">2.30 ÷ 0.65 ≈ 3.5</td></tr>
+        <tr><td><b>Measured questions per letter, live</b></td><td class="n"><b>2.9</b> (95% bootstrap CI 1.8 to 4.2)</td></tr>
+        <tr><td>Live phrase</td><td class="n">"i love probability", 19 characters, 55 questions, no errors</td></tr>
+        <tr><td>Live speed</td><td class="n">about 6.7 correct characters per minute</td></tr>
+        <tr><td>Simulated speed with real detector noise</td><td class="n">5.8 correct characters per minute</td></tr>
+      </table>
+      <figure><img src="figures/budget.png" alt="Questions per letter against bits per answer, with the prediction and the live measurement" loading="lazy">
+        <figcaption>Fig. 1. Questions per letter against bits per answer. The live result lands inside the predicted range.</figcaption></figure>
+      <figure><img src="figures/live_trace.png" alt="Probability of the intended letter after each answer during the live phrase" loading="lazy">
+        <figcaption>Fig. 2. The live phrase, answer by answer: the probability of the letter being typed, until it passes 90%.</figcaption></figure>
+      <figure><img src="figures/lm_orders.png" alt="Language model bits per letter by n-gram order" loading="lazy">
+        <figcaption>Fig. 3. Bits needed per letter by how many previous letters the language model looks at.</figcaption></figure>
+      <figure><img src="figures/info_gain.png" alt="Information per answer against the share of probability highlighted" loading="lazy">
+        <figcaption>Fig. 4. Information per answer against the share of probability in the highlighted group, for a perfect switch and for the measured detector (using its confidence, and yes/no only).</figcaption></figure>
+      <figure><img src="figures/bayes_update.png" alt="One Bayes update after the context good mor" loading="lazy">
+        <figcaption>Fig. 5. One answer after "good mor": a clench with detector probability 0.80 raises e from 68% to 90%, and it is typed.</figcaption></figure>
+      <p>Limits: one person, one short live phrase, so the interval is wide. This is a check of the prediction, not a user study. All numbers come from the code and data in the <a href="https://github.com/yookojo/silent-speller">repository</a>.</p>
+    </section>
     <hr>
     <section>
       <h2>Training on you</h2>

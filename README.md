@@ -184,6 +184,44 @@ data/me/            your recordings and detector (created by setup, git-ignored)
 
 ---
 
+## Results
+
+Questions per letter ≈ bits needed per letter (language model) ÷ bits delivered per answer (detector). That estimate predicts typing speed before any live typing, and the live test checks it.
+
+| Measurement | Value |
+|---|---|
+| Language model, held-out phrases | 2.30 bits per letter (guessing blind: 4.75) |
+| Detector, new sitting with head turns, nods and talking | misses 9.3%, false alarms 7.2% |
+| Information per answer | 0.65 bits (perfect switch: 1) |
+| Predicted questions per letter | 2.30 ÷ 0.65 ≈ **3.5** |
+| **Measured questions per letter, live** | **2.9** (95% bootstrap CI 1.8–4.2) |
+| Live phrase | "i love probability", 19 characters, 55 questions, no errors |
+| Live speed | about 6.7 correct characters per minute |
+| Simulated speed with real detector noise | 5.8 correct characters per minute |
+
+<p align="center"><img src="docs/figures/budget.png" width="640" alt="Questions per letter against bits per answer, with the prediction and the live measurement"></p>
+
+The live result lands inside the predicted range.
+
+<p align="center"><img src="docs/figures/live_trace.png" width="720" alt="Probability of the intended letter after each answer during the live phrase"></p>
+
+The live phrase, answer by answer: the probability of the letter being typed, until it passes 90%.
+
+<p align="center">
+  <img src="docs/figures/lm_orders.png" width="49%" alt="Language model bits per letter by n-gram order">
+  <img src="docs/figures/info_gain.png" width="49%" alt="Information per answer against the share of probability highlighted">
+</p>
+
+Left: bits needed per letter by how many previous letters the language model uses. Right: information per answer against the share of probability in the highlighted group, for a perfect switch and for the measured detector (using its confidence, and yes/no only).
+
+<p align="center"><img src="docs/figures/bayes_update.png" width="720" alt="One Bayes update after the context good mor"></p>
+
+One answer after "good mor": a clench with detector probability 0.80 raises **e** from 68% to 90%, and it gets typed.
+
+One person and one short live phrase, so the interval is wide. This checks the prediction; it isn't a user study.
+
+---
+
 ## Limitations
 
 - **macOS only.** Apple exposes AirPods motion only to native Apple apps, so browsers and Windows can't read it.
