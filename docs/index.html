@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silent Speller</title>
+<meta name="description" content="Type with your jaw. A Bayesian silent speller for AirPods. Try it in your browser with the spacebar.">
+<meta property="og:title" content="Silent Speller: type with your jaw">
+<meta property="og:description" content="No hands, no voice, no camera. Just AirPods, a jaw clench, and Bayes' rule.">
+<meta property="og:image" content="https://yookojo.github.io/silent-speller/frost-3-gesture.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%235B6CFF'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>s</text></svg>">
+<style>
+@font-face { font-family: "Atkinson"; src: url("site/AtkinsonHyperlegibleNext.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+:root {
+  --ink: #1C1F26; --ink2: #4a4f5c; --quiet: #A3A9B7; --hi: #5B6CFF; --commit: #FF6A1F; --undo: #E5484D;
+  --glass: rgba(255,255,255,.58); --glass-strong: rgba(255,255,255,.82); --line: rgba(28,31,38,.10);
+  --bg1: #aab3ff; --bg2: #e9d3f3; --bg3: #f6b9a6; --page: #f3f1fb; --shadow: 0 30px 80px -30px rgba(60,70,120,.45);
+  --mx: 50vw; --my: 30vh;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ink: #EEF0FF; --ink2: #b9bfdc; --quiet: #7D84A6; --hi: #8FA2FF; --commit: #FF9A4D; --undo: #FF7B7B;
+  --glass: rgba(22,26,48,.58); --glass-strong: rgba(24,28,52,.86); --line: rgba(238,240,255,.10);
+  --bg1: #1b2156; --bg2: #2a1f4a; --bg3: #4a2638; --page: #0e1024; --shadow: 0 30px 80px -30px rgba(0,0,0,.7);
+}}
+:root[data-theme="dark"] {
+  --ink: #EEF0FF; --ink2: #b9bfdc; --quiet: #7D84A6; --hi: #8FA2FF; --commit: #FF9A4D; --undo: #FF7B7B;
+  --glass: rgba(22,26,48,.58); --glass-strong: rgba(24,28,52,.86); --line: rgba(238,240,255,.10);
+  --bg1: #1b2156; --bg2: #2a1f4a; --bg3: #4a2638; --page: #0e1024; --shadow: 0 30px 80px -30px rgba(0,0,0,.7);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font-family: "Atkinson", ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--ink);
+  background: var(--page); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+.bg { position: fixed; inset: 0; z-index: -2;
+  background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%); }
+.bg::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(600px circle at var(--mx) var(--my), rgba(255,255,255,.35), transparent 60%); transition: background .1s; }
+:root[data-theme="dark"] .bg::after { background: radial-gradient(600px circle at var(--mx) var(--my), rgba(143,162,255,.18), transparent 60%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bg::after { background: radial-gradient(600px circle at var(--mx) var(--my), rgba(143,162,255,.18), transparent 60%); } }
+.blob { position: fixed; width: 420px; height: 420px; border-radius: 50%; filter: blur(70px); opacity: .5; z-index: -1; pointer-events: none; }
+.blob.a { background: #8b95ff; top: -120px; left: -80px; animation: drift 18s ease-in-out infinite alternate; }
+.blob.b { background: #ffb59c; bottom: -160px; right: -100px; animation: drift 22s ease-in-out infinite alternate-reverse; }
+@keyframes drift { to { transform: translate(120px, 80px) scale(1.15); } }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: color-mix(in srgb, var(--glass) 70%, transparent); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; }
+.logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--hi); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 16px; }
+nav .links { display: flex; gap: 20px; margin-left: auto; align-items: center; }
+nav .links a { color: var(--ink2); text-decoration: none; font-size: 15px; }
+nav .links a:hover { color: var(--hi); }
+.iconbtn { background: none; border: 1px solid var(--line); color: var(--ink2); border-radius: 10px; height: 34px; padding: 0 10px; cursor: pointer; font: inherit; font-size: 14px; }
+@media (max-width: 720px) { nav .links a.hide-sm, nav .links a.btn { display: none; } .wrap { padding: 0 16px; } section { padding: 64px 0; } .speller { padding: 22px 18px 18px; } .field { min-width: 0; flex-basis: 100%; } .side, .panel { padding: 20px; } .stat .n { font-size: 22px; } }
+
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font: inherit; font-weight: 650; font-size: 16px;
+  text-decoration: none; cursor: pointer; border: 0; transition: transform .15s ease, box-shadow .2s; will-change: transform; }
+.btn.primary { background: var(--hi); color: #fff; box-shadow: 0 12px 30px -10px var(--hi); }
+.btn.ghost { background: var(--glass-strong); color: var(--ink); border: 1px solid var(--line); }
+.btn:active { transform: scale(.97); }
+
+section { padding: 96px 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 700; color: var(--hi); }
+h1 { font-size: clamp(44px, 7.5vw, 92px); line-height: .98; letter-spacing: -.035em; margin: 14px 0 20px; font-weight: 750; }
+h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.05; letter-spacing: -.025em; margin: 10px 0 16px; font-weight: 720; }
+h3 { font-size: 21px; margin: 0 0 8px; letter-spacing: -.01em; }
+p.lead { font-size: clamp(18px, 2vw, 21px); color: var(--ink2); max-width: 560px; }
+.glass { background: var(--glass); backdrop-filter: blur(26px) saturate(1.5); -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.55); border-radius: 28px; box-shadow: var(--shadow); }
+:root[data-theme="dark"] .glass { border-color: rgba(255,255,255,.09); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .glass { border-color: rgba(255,255,255,.09); } }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap: 48px; align-items: center; padding-top: 72px; }
+@media (max-width: 920px) { .hero { grid-template-columns: minmax(0,1fr); padding-top: 40px; } }
+.hero h1 .jaw { background: linear-gradient(90deg, var(--hi), var(--commit)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+.chip { font-size: 13.5px; padding: 6px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); color: var(--ink2); }
+.tilt { perspective: 1200px; }
+.tilt > .glass { transition: transform .25s ease-out; transform-style: preserve-3d; }
+
+/* speller card */
+.speller { padding: 28px 30px 22px; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.typed { font-size: clamp(28px, 4vw, 40px); min-height: 1.3em; letter-spacing: -.01em; white-space: pre; overflow: hidden; }
+.typed .new { color: var(--commit); animation: land .9s ease-out forwards; display: inline-block; }
+@keyframes land { 0% { transform: translateY(-14px) scale(1.4); color: var(--commit); } 40% { transform: none; } 100% { color: var(--ink); } }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--quiet); vertical-align: -0.12em; margin-left: 2px; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.ask { text-align: center; color: var(--ink2); font-size: 15px; margin-top: 18px; min-height: 22px; }
+.group { display: flex; justify-content: center; gap: clamp(12px, 2.4vw, 26px); min-height: 72px; align-items: center; font-size: clamp(34px, 5vw, 50px); font-weight: 650; color: var(--hi); }
+.group span { display: inline-block; animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; text-shadow: 0 0 28px color-mix(in srgb, var(--hi) 60%, transparent); }
+.group span:nth-child(2) { animation-delay: .03s } .group span:nth-child(3) { animation-delay: .06s } .group span:nth-child(4) { animation-delay: .09s }
+.group span:nth-child(5) { animation-delay: .12s } .group span:nth-child(6) { animation-delay: .15s } .group span:nth-child(7) { animation-delay: .18s }
+@keyframes pop { from { transform: scale(.4) translateY(10px); opacity: 0; } }
+.grid { display: grid; grid-template-columns: repeat(14, minmax(0,1fr)); row-gap: 6px; margin-top: 14px; font-size: clamp(15px, 2.1vw, 22px); text-align: center; }
+.grid span { transition: color .3s, opacity .3s, transform .3s; color: var(--ink); }
+.grid span.lit { color: var(--hi); font-weight: 700; transform: translateY(-2px); }
+.bar { height: 4px; border-radius: 2px; background: var(--line); margin: 18px 0 12px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--hi); border-radius: 2px; }
+.foot { display: flex; justify-content: space-between; align-items: center; font-size: 14.5px; color: var(--ink2); gap: 12px; min-height: 26px; }
+kbd { font: inherit; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 7px; background: var(--glass-strong); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line); color: var(--ink); }
+.pulse { position: absolute; left: 50%; top: 45%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; pointer-events: none;
+  border: 3px solid var(--hi); animation: ring .7s ease-out forwards; }
+@keyframes ring { to { transform: scale(16); opacity: 0; border-width: 1px; } }
+.speller.clenched { animation: thump .25s ease-out; }
+@keyframes thump { 30% { transform: scale(.985); } }
+.bsghost { position: absolute; color: var(--undo); animation: ghost .6s ease-in forwards; }
+@keyframes ghost { to { transform: translateX(30px); opacity: 0; } }
+
+/* try it */
+.try { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 24px; align-items: start; margin-top: 36px; }
+@media (max-width: 920px) { .try { grid-template-columns: minmax(0,1fr); } }
+.side { padding: 24px 26px; }
+.side h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
+.post-row { display: grid; grid-template-columns: 28px 1fr 52px; align-items: center; gap: 10px; height: 30px; font-variant-numeric: tabular-nums; }
+.post-row b { font-size: 19px; text-align: center; }
+.post-track { height: 12px; border-radius: 6px; background: var(--line); position: relative; overflow: visible; }
+.post-track i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--hi); transition: width .45s cubic-bezier(.2,.9,.3,1); }
+.post-track i.top { background: linear-gradient(90deg, var(--hi), var(--commit)); }
+.post-track .tau { position: absolute; left: 90%; top: -5px; bottom: -5px; width: 2px; background: var(--ink); opacity: .35; }
+.post-row small { text-align: right; color: var(--ink2); font-size: 14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.stat { background: var(--glass-strong); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.stat .n { font-size: 26px; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--ink2); }
+.ent { margin-top: 20px; }
+.ent .track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.ent .track i { display: block; height: 100%; background: linear-gradient(90deg, var(--commit), var(--hi)); transition: width .45s; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+.seg { display: inline-flex; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: none; font: inherit; font-size: 14.5px; padding: 8px 14px; border-radius: 9px; cursor: pointer; color: var(--ink2); }
+.seg button.on { background: var(--hi); color: #fff; }
+.field { display: flex; align-items: center; gap: 8px; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px 4px 12px; flex: 1; min-width: 220px; }
+.field input { border: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); flex: 1; outline: none; min-width: 0; }
+.field label { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.slider { display: flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--ink2); margin-top: 14px; }
+.slider input { flex: 1; accent-color: var(--hi); }
+.slider output { min-width: 42px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 650; }
+.hint { font-size: 14px; color: var(--ink2); margin-top: 12px; }
+.hint b { color: var(--hi); }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 40px; }
+@media (max-width: 920px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+.step { padding: 24px; position: relative; }
+.step .num { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--hi); color: #fff; font-weight: 750; margin-bottom: 16px; }
+.step p { color: var(--ink2); margin: 0; font-size: 15.5px; }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* math */
+.math { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; margin-top: 40px; }
+@media (max-width: 920px) { .math { grid-template-columns: minmax(0,1fr); } }
+.panel { padding: 26px 28px; }
+.panel p { color: var(--ink2); font-size: 15.5px; margin: 0 0 14px; }
+canvas { width: 100%; display: block; }
+.big { font-size: clamp(54px, 8vw, 88px); font-weight: 760; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.eq { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 19px; margin: 8px 0 18px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums; }
+.frac > span:first-child { border-bottom: 2px solid var(--ink); padding: 0 6px 2px; }
+.frac > span:last-child { padding-top: 2px; }
+.frac .v { font-weight: 720; }
+.bayes-bars { display: grid; gap: 8px; margin-top: 10px; }
+.bb { display: grid; grid-template-columns: 26px 1fr 54px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.bb b { font-size: 19px; text-align: center; }
+.bb b.in { color: var(--hi); }
+.bb .t { height: 14px; background: var(--line); border-radius: 7px; position: relative; }
+.bb .t i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; transition: width .35s cubic-bezier(.2,.9,.3,1); }
+.bb .t i.prior { background: var(--quiet); opacity: .45; }
+.bb .t i.post { background: var(--hi); height: 8px; top: 3px; }
+.bb small { text-align: right; color: var(--ink2); }
+.legend { display: flex; gap: 16px; font-size: 13.5px; color: var(--ink2); margin-top: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* shots + install */
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 36px; }
+@media (max-width: 760px) { .shots { grid-template-columns: 1fr; } }
+.shots figure { margin: 0; padding: 10px; }
+.shots img { width: 100%; border-radius: 18px; display: block; }
+.shots figcaption { font-size: 14.5px; color: var(--ink2); padding: 10px 6px 4px; }
+.install { padding: 30px; margin-top: 34px; display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 30px; }
+@media (max-width: 820px) { .install { grid-template-columns: minmax(0,1fr); padding: 18px; } }
+pre.code { margin: 0; background: #14172b; color: #e6e8ff; padding: 20px 22px; border-radius: 18px; font: 15px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; position: relative; }
+pre.code .c { color: #8b93c7; }
+.copy { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.req li { margin: 6px 0; color: var(--ink2); }
+footer { padding: 40px 0 60px; color: var(--ink2); font-size: 14.5px; }
+footer a { color: var(--ink2); }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .25s; background: var(--glass-strong);
+  backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 999px; padding: 10px 20px; font-weight: 650; z-index: 50; box-shadow: var(--shadow); }
+.toast.on { opacity: 1; transform: translateX(-50%); }
+.spark { position: fixed; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; z-index: 40; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="blob a"></div><div class="blob b"></div>
+
+<nav><div class="wrap">
+  <a class="logo" href="#"><i>s</i>Silent Speller</a>
+  <div class="links">
+    <a href="#try">Try it</a>
+    <a href="#how" class="hide-sm">How it works</a>
+    <a href="#math" class="hide-sm">The math</a>
+    <a href="#install" class="hide-sm">Install</a>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle light or dark theme">◐</button>
+    <a class="btn ghost" style="padding:8px 14px;font-size:14px" href="https://github.com/yookojo/silent-speller">GitHub ↗</a>
+  </div>
+</div></nav>
+
+<header class="wrap hero">
+  <div>
+    <div class="eyebrow">AirPods · Bayes' rule · no hands</div>
+    <h1>Type with your <span class="jaw">jaw</span>.</h1>
+    <p class="lead">Silent Speller asks one yes/no question at a time. Clench your jaw for yes, stay still for no. Your AirPods feel it, and probability figures out the rest.</p>
+    <div class="cta">
+      <a class="btn primary magnet" href="#try">Try it with your spacebar →</a>
+      <a class="btn ghost magnet" href="#install">Get it for Mac</a>
+    </div>
+    <div class="chips">
+      <span class="chip">No voice</span><span class="chip">No camera</span><span class="chip">No new hardware</span><span class="chip">Trains on your jaw in 4 min</span>
+    </div>
+  </div>
+  <div class="tilt" id="heroTilt">
+    <div class="glass speller" id="heroCard" aria-label="Animated demo of the speller typing on its own"></div>
+  </div>
+</header>
+
+<section id="try"><div class="wrap">
+  <div class="eyebrow reveal">Try it</div>
+  <h2 class="reveal">Your spacebar is the jaw.</h2>
+  <p class="lead reveal">Think of a letter. When a group lights up, press <kbd>Space</kbd> if your letter is in it, and do nothing if it isn't. The same decoder as the app types it once it's 90% sure. On a phone, tap the card.</p>
+  <div class="try">
+    <div>
+      <div class="glass speller" id="tryCard" tabindex="0" aria-label="Interactive speller. Press space to answer yes."></div>
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="Who answers">
+          <button class="on" data-mode="me">I'll answer</button>
+          <button data-mode="robot">Let the robot type</button>
+        </div>
+        <div class="field">
+          <label for="target">Your phrase</label>
+          <input id="target" value="hello" maxlength="40" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="slider">
+        <span>Jaw noise</span>
+        <input type="range" id="noise" min="0" max="0.25" step="0.01" value="0">
+        <output id="noiseOut">0%</output>
+      </div>
+      <div class="hint" id="hint">The phrase only drives the hint and the robot. <b>Tip:</b> the decoder already knows English, so after "q" it barely has to ask.</div>
+    </div>
+    <aside class="glass side">
+      <h4>What it believes right now</h4>
+      <div id="postBars"></div>
+      <div class="ent">
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);margin-bottom:6px"><span>Uncertainty left</span><span id="entTxt">–</span></div>
+        <div class="track"><i id="entBar"></i></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sQ">0</div><div class="l">questions</div></div>
+        <div class="stat"><div class="n" id="sL">0</div><div class="l">letters typed</div></div>
+        <div class="stat"><div class="n" id="sQL">–</div><div class="l">questions per letter</div></div>
+        <div class="stat"><div class="n" id="sB">–</div><div class="l">bits per answer</div></div>
+      </div>
+    </aside>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="eyebrow reveal">How it works</div>
+  <h2 class="reveal">Twenty questions, played with your face.</h2>
+  <div class="steps">
+    <div class="glass step reveal"><div class="num">1</div><h3>It asks</h3><p>A group of letters lights up. The group is picked so that your answer tells the decoder as much as possible.</p></div>
+    <div class="glass step reveal"><div class="num">2</div><h3>You clench</h3><p>The motion sensors in your AirPods pick up a tiny jaw clench. A detector trained on you turns it into a probability.</p></div>
+    <div class="glass step reveal"><div class="num">3</div><h3>Bayes updates</h3><p>Every letter's probability is multiplied by how well it explains your answer. An English model supplies the starting guess.</p></div>
+    <div class="glass step reveal"><div class="num">4</div><h3>It types</h3><p>When one letter passes 90%, it's typed. Mistakes are fixed with ⌫, which sits in the grid like any other letter.</p></div>
+  </div>
+</div></section>
+
+<section id="math"><div class="wrap">
+  <div class="eyebrow reveal">The math, live</div>
+  <h2 class="reveal">Drag things. Watch the probability move.</h2>
+  <div class="math">
+    <div class="glass panel reveal">
+      <h3>One answer, one Bayes update</h3>
+      <p>You've typed <b>"good mor"</b>. The language model already favors <b>e</b>. The highlighted letters are the group it asks about. Set how sure the detector is that you clenched.</p>
+      <div class="slider" style="margin-top:0"><span>Detector says</span><input type="range" id="pSlider" min="0.02" max="0.98" step="0.01" value="0.80"><output id="pOut">0.80</output></div>
+      <div class="hint" id="lrTxt"></div>
+      <div class="bayes-bars" id="bayesBars"></div>
+      <div class="legend"><span><i style="background:var(--quiet);opacity:.5"></i>before (language model)</span><span><i style="background:var(--hi)"></i>after your answer</span></div>
+    </div>
+    <div class="glass panel reveal">
+      <h3>How fast can it type?</h3>
+      <p>A noisy jaw can't deliver a full bit per answer. Set its miss rate and false-alarm rate, and the curve shows how much one answer is worth depending on the share of probability you highlight.</p>
+      <div class="slider" style="margin-top:0"><span style="min-width:98px">Miss rate</span><input type="range" id="mS" min="0" max="0.4" step="0.005" value="0.093"><output id="mO"></output></div>
+      <div class="slider"><span style="min-width:98px">False alarms</span><input type="range" id="fS" min="0" max="0.4" step="0.005" value="0.072"><output id="fO"></output></div>
+      <canvas id="igCanvas" height="200" aria-label="Information gain as a function of highlighted probability"></canvas>
+      <div class="eq">
+        <span>questions per letter ≈</span>
+        <span class="frac"><span><span class="v" id="needV">2.30</span> bits needed</span><span><span class="v" id="capV">0.52</span> bits per answer</span></span>
+        <span>=</span>
+      </div>
+      <div style="display:flex;align-items:end;gap:18px;flex-wrap:wrap">
+        <div class="big" id="qplV">4.4</div>
+        <div class="seg" style="margin-bottom:8px"><button class="on" data-lm="2.30">With English model</button><button data-lm="4.81">Guessing blind</button></div>
+      </div>
+      <p style="margin-top:14px;font-size:14px" id="speedTxt"></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="train"><div class="wrap">
+  <div class="eyebrow reveal">First run</div>
+  <h2 class="reveal">It learns your jaw first.</h2>
+  <p class="lead reveal">Every jaw is different. The app spends four minutes recording you clenching, and also turning, nodding and talking without clenching, then fits a detector to you alone. Your data never leaves your Mac.</p>
+  <div class="shots">
+    <figure class="glass reveal"><img src="frost-s1-setup-start.png" alt="Setup: get ready to clench" loading="lazy"><figcaption>60 short prompts. Half say clench.</figcaption></figure>
+    <figure class="glass reveal"><img src="frost-s2-setup-rest.png" alt="Setup: turn your head, don't clench" loading="lazy"><figcaption>The other half teach it what <i>not</i> to count.</figcaption></figure>
+    <figure class="glass reveal"><img src="frost-s3-setup-done.png" alt="Setup result: Ready, 90% accurate" loading="lazy"><figcaption>It's scored on prompts it never trained on.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <div class="eyebrow reveal">Get it</div>
+  <h2 class="reveal">One command.</h2>
+  <div class="glass install reveal">
+    <pre class="code" id="cmd"><button class="copy" id="copyBtn">Copy</button>git clone https://github.com/yookojo/silent-speller.git
+cd silent-speller
+./silent-speller
+<span class="c"># installs, trains on you, then starts typing</span></pre>
+    <div>
+      <h3>You need</h3>
+      <ul class="req">
+        <li>A Mac with macOS 14 or newer</li>
+        <li>AirPods with head tracking (tested on AirPods Pro 2)</li>
+        <li>Python 3.10+ and the Xcode Command Line Tools</li>
+      </ul>
+      <p style="color:var(--ink2);font-size:15px">Why Mac only? Apple only gives AirPods motion to native Apple apps, so a browser can't read it. That's why this page uses your spacebar.</p>
+      <a class="btn primary magnet" href="https://github.com/yookojo/silent-speller">View on GitHub ↗</a>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  Built for Stanford CS109 (Probability for Computer Scientists), Fall 2026. Inspired by
+  <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0007481">Nomon</a> (Broderick &amp; MacKay, 2009).
+  This page runs a smaller 5-gram language model (2.37 bits per letter on held-out phrases) than the app's 6-gram (2.30).
+  <a href="https://github.com/yookojo/silent-speller/blob/main/LICENSE">MIT license</a>.
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const SYM = "abcdefghijklmnopqrstuvwxyz ⌫".split(""); // 28 symbols, same order as the app
+const BS = 27, SPACE = 26, TAU = 0.9, MAXG = 7;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+
+/* ---------- language model (pruned interpolated 5-gram, built from the app's corpus) ---------- */
+let LM = null;
+async function loadLM() {
+  const d = await (await fetch("site/lm.json")).json();
+  const A = d.alphabet, idx = {}; for (let i = 0; i < A.length; i++) idx[A[i]] = i;
+  const ord = {}, tot = {};
+  for (const n of [1, 2, 3, 4, 5]) {
+    const { k, v } = d.orders[n]; const m = new Map(), t = new Map(); let key = 0;
+    for (let i = 0; i < k.length; i++) { key += k[i]; m.set(key, v[i]); const c = Math.floor(key / 27); t.set(c, (t.get(c) || 0) + v[i]); }
+    ord[n] = m; tot[n] = t;
+  }
+  LM = { A, idx, ord, tot, L: d.lambdas, a: d.alpha, cache: new Map() };
+}
+function lmDist(text) {  // P(next char) over " abc..z" (LM alphabet), context = last 4 chars
+  const h0 = text.slice(-4), key = h0; if (LM.cache.has(key)) return LM.cache.get(key);
+  const { idx, ord, tot, L, a } = LM, p = new Float64Array(27);
+  let s1 = 0; for (let i = 0; i < 27; i++) s1 += ord[1].get(i) || 0;
+  for (let i = 0; i < 27; i++) p[i] += L[0] * ((ord[1].get(i) || 0) + a) / (s1 + 27 * a);
+  for (const n of [2, 3, 4, 5]) {
+    let h = text.slice(-(n - 1)); h = " ".repeat(n - 1 - h.length) + h;
+    let code = 0; for (const ch of h) code = code * 27 + (idx[ch] ?? 0);
+    const T = tot[n].get(code) || 0;
+    for (let i = 0; i < 27; i++) p[i] += L[n - 1] * ((ord[n].get(code * 27 + i) || 0) + a) / (T + 27 * a);
+  }
+  LM.cache.set(key, p); return p;
+}
+
+/* ---------- decoder: posterior over 28 symbols, Bayes updates, commit at tau ---------- */
+class Decoder {
+  constructor() { this.text = ""; this.lastConf = 1; this.reset(); }
+  prior() {
+    const d = lmDist(this.text), out = new Float64Array(28);
+    const bs = this.text ? Math.min(0.3, 0.02 + 0.6 * (1 - this.lastConf)) : 0.0005; // adaptive backspace prior
+    for (let i = 0; i < 26; i++) out[i] = d[i + 1] * (1 - bs);
+    out[SPACE] = d[0] * (1 - bs); out[BS] = bs;
+    return out;
+  }
+  reset() { const p = this.prior(); this.logp = Array.from(p, Math.log); this.nq = 0; }
+  get post() { const mx = Math.max(...this.logp); const e = this.logp.map(x => Math.exp(x - mx)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }
+  update(lit, yes, m, f) {
+    for (let i = 0; i < 28; i++) this.logp[i] += Math.log(lit[i] ? (yes ? 1 - m : m) : (yes ? f : 1 - f));
+    this.nq++;
+  }
+  ready() { const p = this.post; return Math.max(...p) >= TAU || this.nq >= 30; }
+  commit() {
+    const p = this.post; let k = 0; for (let i = 1; i < 28; i++) if (p[i] > p[k]) k = i;
+    this.lastConf = p[k];
+    if (k === BS) this.text = this.text.slice(0, -1); else this.text += SYM[k];
+    this.reset(); return k;
+  }
+}
+const Hb = x => (x <= 0 || x >= 1) ? 0 : -x * Math.log2(x) - (1 - x) * Math.log2(1 - x);
+const IG = (q, m, f) => Hb(q * (1 - m) + (1 - q) * f) - (q * Hb(m) + (1 - q) * Hb(f));
+function qStar(m, f) { let best = [0.5, -1]; for (let q = 0.01; q < 0.995; q += 0.005) { const g = IG(q, m, f); if (g > best[1]) best = [q, g]; } return best; }
+function chooseSet(post, m, f) {   // greedy: most likely symbols first, aim for mass q*, at most 7
+  const [qs] = qStar(m, f), order = post.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]);
+  const lit = new Array(28).fill(false); let mass = 0, n = 0;
+  for (const [p, i] of order) {
+    if (n >= MAXG) break;
+    if (n === 0 || Math.abs(mass + p - qs) < Math.abs(mass - qs)) { lit[i] = true; mass += p; n++; }
+  }
+  return { lit, mass };
+}
+const entropy = p => -p.reduce((s, x) => s + (x > 0 ? x * Math.log2(x) : 0), 0);
+
+/* ---------- a speller card (used for the hero robot and the interactive one) ---------- */
+function buildCard(el) {
+  el.innerHTML = `<div class="typed"><span class="inner"></span><span class="caret"></span></div>
+    <div class="ask"></div><div class="group"></div>
+    <div class="grid">${SYM.map((s, i) => `<span data-i="${i}">${s === " " ? "␣" : s}</span>`).join("")}</div>
+    <div class="bar"><i></i></div><div class="foot"><span class="msg"></span><span class="keyhint"></span></div>`;
+  return { el, typed: el.querySelector(".typed .inner"), ask: el.querySelector(".ask"), group: el.querySelector(".group"),
+           cells: [...el.querySelectorAll(".grid span")], bar: el.querySelector(".bar i"), msg: el.querySelector(".msg"), keyhint: el.querySelector(".keyhint") };
+}
+function paintGrid(card, post, lit) {
+  const mx = Math.max(...post);
+  card.cells.forEach((c, i) => {
+    c.classList.toggle("lit", !!(lit && lit[i]));
+    c.style.opacity = lit ? (lit[i] ? 1 : 0.28) : (0.35 + 0.65 * Math.sqrt(post[i] / mx));
+  });
+}
+function paintGroup(card, lit) {
+  card.group.innerHTML = lit ? SYM.map((s, i) => lit[i] ? `<span>${s === " " ? "␣" : s}</span>` : "").join("") : "";
+  card.ask.textContent = lit ? "Is your letter here?" : "";
+}
+function paintText(card, text, newIdx) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const maxc = card.el.clientWidth < 520 ? 14 : 20;
+  if (text.length > maxc) { const cut = text.length - maxc; text = text.slice(cut); card.typed.dataset.cut = "1"; }
+  const pre = card.typed.dataset.cut && text.length >= maxc ? "…" : ""; delete card.typed.dataset.cut;
+  if (newIdx != null && text.length) card.typed.innerHTML = pre + esc(text.slice(0, -1)) + `<span class="new">${esc(text.slice(-1))}</span>`;
+  else card.typed.innerHTML = pre + esc(text);
+}
+function pulse(card) {
+  if (reduce) return;
+  const r = document.createElement("div"); r.className = "pulse"; card.el.appendChild(r); setTimeout(() => r.remove(), 700);
+  card.el.classList.remove("clenched"); void card.el.offsetWidth; card.el.classList.add("clenched");
+}
+function ghost(card, ch) {
+  if (reduce || !ch) return;
+  const g = document.createElement("span"); g.className = "bsghost"; g.textContent = ch;
+  const r = card.typed.getBoundingClientRect(), base = card.el.getBoundingClientRect();
+  g.style.left = (r.right - base.left) + "px"; g.style.top = (r.top - base.top) + "px"; g.style.fontSize = getComputedStyle(card.typed.parentElement).fontSize;
+  card.el.appendChild(g); setTimeout(() => g.remove(), 650);
+}
+function sparks(card) {
+  if (reduce) return;
+  const r = card.typed.getBoundingClientRect(), x = Math.min(r.right, card.el.getBoundingClientRect().right - 40), y = r.top + r.height / 2;
+  const cols = [getComputedStyle(document.documentElement).getPropertyValue("--hi"), getComputedStyle(document.documentElement).getPropertyValue("--commit")];
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement("div"); s.className = "spark"; s.style.background = cols[i % 2]; s.style.left = x + "px"; s.style.top = y + "px";
+    document.body.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 50;
+    s.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }],
+      { duration: 600 + Math.random() * 300, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => s.remove();
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function animateBar(card, ms) {
+  card.bar.style.transition = "none"; card.bar.style.width = "0%"; void card.bar.offsetWidth;
+  card.bar.style.transition = `width ${ms}ms linear`; card.bar.style.width = "100%";
+}
+
+/* ---------- hero: the robot types on its own, forever ---------- */
+async function heroLoop() {
+  const card = buildCard($("#heroCard")); card.keyhint.innerHTML = `<span style="opacity:.7">Robot typing, real decoder</span>`;
+  const phrases = ["hello", "no hands", "type with your jaw", "bayes rule", "hi mom"];
+  const m = 0.093, f = 0.072; let k = 0;
+  for (;;) {
+    const target = phrases[k++ % phrases.length], dec = new Decoder(); paintText(card, ""); card.msg.textContent = `Typing “${target}”`;
+    let guard = 0;
+    while (dec.text !== target && guard++ < 160) {
+      const want = target.startsWith(dec.text) ? SYM.indexOf(target[dec.text.length]) : BS;
+      const { lit } = chooseSet(dec.post, m, f);
+      paintGroup(card, lit); paintGrid(card, dec.post, lit); animateBar(card, 900); await sleep(900);
+      const yes = Math.random() < (lit[want] ? 1 - m : f);
+      if (yes) pulse(card);
+      dec.update(lit, yes, m, f); await sleep(200);
+      if (dec.ready()) {
+        const before = dec.text, s = dec.commit(); paintGroup(card, null);
+        if (s === BS) { ghost(card, before.slice(-1)); paintText(card, dec.text); } else { paintText(card, dec.text, true); sparks(card); }
+        paintGrid(card, dec.post, null); await sleep(450);
+      }
+    }
+    card.msg.textContent = "Done."; paintGroup(card, null); card.bar.style.width = "0%"; await sleep(2200);
+  }
+}
+
+/* ---------- interactive speller ---------- */
+const T = { mode: "me", running: false, dec: null, card: null, pressed: false, q: 0, letters: 0, bits: 0, token: 0 };
+function sideUpdate() {
+  const p = T.dec.post, top = p.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 6);
+  $("#postBars").innerHTML = top.map(([x, i], r) => `<div class="post-row"><b>${SYM[i] === " " ? "␣" : SYM[i]}</b>
+     <div class="post-track"><i class="${r === 0 ? "top" : ""}" style="width:${(x * 100).toFixed(1)}%"></i><span class="tau" title="90%: typed"></span></div>
+     <small>${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%</small></div>`).join("");
+  const H = entropy(p); $("#entTxt").textContent = H.toFixed(2) + " bits"; $("#entBar").style.width = (H / Math.log2(28) * 100) + "%";
+  $("#sQ").textContent = T.q; $("#sL").textContent = T.letters;
+  $("#sQL").textContent = T.letters ? (T.q / T.letters).toFixed(1) : "–";
+  $("#sB").textContent = T.q ? (T.bits / T.q).toFixed(2) : "–";
+}
+function target() { return $("#target").value.toLowerCase().replace(/[^a-z ]/g, ""); }
+function setHint() {
+  const tg = target(), d = T.dec;
+  if (!d || !T.running) return;
+  let want = null;
+  if (tg && tg.startsWith(d.text) && d.text.length < tg.length) want = tg[d.text.length];
+  else if (tg && !tg.startsWith(d.text)) want = "⌫";
+  if (T.mode === "me") $("#hint").innerHTML = want ? `Your next letter: <b>${want === " " ? "space (␣)" : want}</b>. Press <kbd>Space</kbd> only if it's lit.` : (tg && d.text === tg ? `Typed it. Press <kbd>C</kbd> to copy, or change the phrase.` : "Answer for whatever letter you're thinking of.");
+}
+async function runTry() {
+  const my = ++T.token; T.running = true; T.card.msg.textContent = ""; T.card.keyhint.innerHTML = `<kbd>Space</kbd> = clench · <kbd>Esc</kbd> pause`;
+  while (T.running && my === T.token) {
+    const noise = +$("#noise").value, m = Math.max(0.05, noise), f = Math.max(0.05, noise);   // what the decoder assumes
+    const robot = T.mode === "robot";
+    const { lit, mass } = chooseSet(T.dec.post, m, f);
+    setHint(); paintGroup(T.card, lit); paintGrid(T.card, T.dec.post, lit);
+    const win = robot ? 900 : 1700; T.pressed = false; animateBar(T.card, win);
+    if (robot) {
+      const tg = target(); const want = tg.startsWith(T.dec.text) && T.dec.text.length < tg.length ? SYM.indexOf(tg[T.dec.text.length]) : (tg.startsWith(T.dec.text) ? -1 : BS);
+      if (want === -1) { T.running = false; T.card.msg.textContent = "Done. Change the phrase to type more."; paintGroup(T.card, null); break; }
+      await sleep(win * 0.55); if (lit[want]) { T.pressed = true; pulse(T.card); } await sleep(win * 0.45);
+    } else await sleep(win);
+    if (!T.running || my !== T.token) break;
+    let yes = T.pressed; if (Math.random() < noise) yes = !yes;   // simulated jaw noise flips some answers
+    T.dec.update(lit, yes, m, f); T.q++; T.bits += IG(mass, m, f);
+    sideUpdate(); await sleep(robot ? 160 : 260);
+    if (T.dec.ready()) {
+      const before = T.dec.text, s = T.dec.commit(); T.letters++; paintGroup(T.card, null);
+      if (s === BS) { ghost(T.card, before.slice(-1)); paintText(T.card, T.dec.text); } else { paintText(T.card, T.dec.text, true); sparks(T.card); }
+      paintGrid(T.card, T.dec.post, null); sideUpdate(); await sleep(520);
+    }
+  }
+}
+function pauseTry(msg) {
+  T.running = false; T.token++; paintGroup(T.card, null); T.card.bar.style.transition = "none"; T.card.bar.style.width = "0%";
+  T.card.msg.innerHTML = msg || `Press <kbd>Space</kbd> or tap to start`; T.card.keyhint.innerHTML = `<kbd>C</kbd> copy`;
+  paintGrid(T.card, T.dec.post, null);
+}
+function clench() {
+  if (!T.running) { runTry(); return; }
+  if (T.mode === "me" && !T.pressed) { T.pressed = true; pulse(T.card); }
+}
+function initTry() {
+  T.card = buildCard($("#tryCard")); T.dec = new Decoder(); paintText(T.card, ""); sideUpdate(); pauseTry();
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+    const r = $("#tryCard").getBoundingClientRect(), visible = r.top < innerHeight && r.bottom > 0;
+    if (!visible) return;
+    if (e.code === "Space") { e.preventDefault(); clench(); }
+    else if (e.key === "Escape") pauseTry("Paused. Press <kbd>Space</kbd> to continue");
+    else if (e.key.toLowerCase() === "c") copyText(T.dec.text.trim(), "Copied. Paste anywhere.");
+  });
+  $("#tryCard").addEventListener("pointerdown", e => { e.preventDefault(); clench(); });
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b)); T.mode = b.dataset.mode;
+    if (T.mode === "robot") { T.dec = new Decoder(); T.q = T.letters = T.bits = 0; paintText(T.card, ""); sideUpdate(); runTry(); }
+    else pauseTry();
+  });
+  $("#target").addEventListener("input", setHint);
+  $("#noise").addEventListener("input", e => $("#noiseOut").textContent = Math.round(e.target.value * 100) + "%");
+}
+
+/* ---------- Bayes playground ---------- */
+function initBayes() {
+  const d = new Decoder(); d.text = "good mor"; d.reset();
+  const prior = d.post, { lit } = chooseSet(prior, 0.093, 0.072);
+  const top = prior.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 7).map(x => x[1]);
+  const draw = () => {
+    const p = +$("#pSlider").value; $("#pOut").textContent = p.toFixed(2);
+    const post = prior.map((x, i) => x * (lit[i] ? p : 1 - p)); const s = post.reduce((a, b) => a + b, 0); for (let i = 0; i < 28; i++) post[i] /= s;
+    const ratio = p / (1 - p);
+    $("#lrTxt").innerHTML = `Highlighted letters × <b>${p.toFixed(2)}</b>, the rest × <b>${(1 - p).toFixed(2)}</b>. That's a ${ratio >= 1 ? ratio.toFixed(1) + " : 1" : "1 : " + (1 / ratio).toFixed(1)} likelihood ratio${post[4] >= TAU ? ". <b>e passes 90%, so it's typed.</b>" : "."}`;
+    $("#bayesBars").innerHTML = top.map(i => `<div class="bb"><b class="${lit[i] ? "in" : ""}">${SYM[i] === " " ? "␣" : SYM[i]}</b>
+      <div class="t"><i class="prior" style="width:${prior[i] * 100}%"></i><i class="post" style="width:${post[i] * 100}%"></i></div>
+      <small>${(post[i] * 100).toFixed(post[i] < 0.1 ? 1 : 0)}%</small></div>`).join("");
+  };
+  $("#pSlider").addEventListener("input", draw); draw();
+}
+
+/* ---------- information gain explorer ---------- */
+let lmBits = 2.30;
+function drawIG() {
+  const m = +$("#mS").value, f = +$("#fS").value; $("#mO").textContent = Math.round(m * 1000) / 10 + "%"; $("#fO").textContent = Math.round(f * 1000) / 10 + "%";
+  const cv = $("#igCanvas"), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = 200; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--ink").trim(), hi = css.getPropertyValue("--hi").trim(),
+        quiet = css.getPropertyValue("--quiet").trim(), line = css.getPropertyValue("--line").trim(), commit = css.getPropertyValue("--commit").trim();
+  const L = 34, R = 12, Tp = 14, B = 30, X = q => L + q * (W - L - R), Y = v => Tp + (1 - v) * (H - Tp - B);
+  g.font = "12px Atkinson, sans-serif"; g.fillStyle = quiet; g.strokeStyle = line; g.lineWidth = 1;
+  for (const v of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(v.toFixed(1), 6, Y(v) + 4); }
+  g.fillText("share of probability highlighted →", L, H - 8); g.fillText("bits", L + 4, Tp + 2);
+  const curve = (mm, ff, col, w, dash) => { g.beginPath(); g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w;
+    for (let i = 0; i <= 200; i++) { const q = i / 200, y = Y(IG(q, mm, ff)); i ? g.lineTo(X(q), y) : g.moveTo(X(q), y); } g.stroke(); g.setLineDash([]); };
+  curve(0, 0, quiet, 1.5, [5, 5]);
+  curve(m, f, hi, 3);
+  const [qs, cap] = qStar(m, f);
+  g.fillStyle = commit; g.beginPath(); g.arc(X(qs), Y(cap), 6, 0, 7); g.fill();
+  g.fillStyle = ink; g.font = "600 13px Atkinson, sans-serif"; const lab = `best: ${cap.toFixed(2)} bits at ${Math.round(qs * 100)}%`;
+  g.fillText(lab, Math.min(X(qs) + 10, W - R - g.measureText(lab).width), Y(cap) - 10);
+  g.fillStyle = quiet; g.font = "12px Atkinson, sans-serif"; g.fillText("perfect switch", X(0.5) - 38, Y(1) + 16);
+  $("#capV").textContent = cap.toFixed(2); $("#needV").textContent = lmBits.toFixed(2);
+  const qpl = cap > 0.001 ? lmBits / cap : Infinity; $("#qplV").textContent = isFinite(qpl) && qpl < 999 ? qpl.toFixed(1) : "∞";
+  const secs = qpl * 1.75 + 0.6; $("#speedTxt").textContent = isFinite(qpl) && qpl < 999
+    ? `At about 1.75 s per question, that's roughly ${(60 / secs).toFixed(1)} letters per minute. Measured live with the real app: 2.9 questions per letter (95% CI 1.8–4.2), predicted 3.5.`
+    : "A jaw this noisy carries no information. Every answer is a coin flip.";
+}
+function initIG() {
+  ["#mS", "#fS"].forEach(s => $(s).addEventListener("input", drawIG));
+  document.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-lm]").forEach(x => x.classList.toggle("on", x === b)); lmBits = +b.dataset.lm; drawIG(); });
+  addEventListener("resize", drawIG); drawIG();
+}
+
+/* ---------- page reactivity ---------- */
+function copyText(t, msg) { if (!t) { toast("Nothing typed yet"); return; } navigator.clipboard?.writeText(t).then(() => toast(msg), () => toast("Couldn't copy")); }
+let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); }
+function initReactive() {
+  const root = document.documentElement, tiltEl = $("#heroTilt .glass");
+  addEventListener("pointermove", e => {
+    root.style.setProperty("--mx", e.clientX + "px"); root.style.setProperty("--my", e.clientY + "px");
+    if (reduce || !tiltEl) return;
+    const r = tiltEl.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / r.width, dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+    if (Math.abs(dx) < 1.4 && Math.abs(dy) < 1.4) tiltEl.style.transform = `rotateY(${dx * 8}deg) rotateX(${-dy * 8}deg)`;
+    else tiltEl.style.transform = "";
+  });
+  document.querySelectorAll(".magnet").forEach(b => {
+    b.addEventListener("pointermove", e => { if (reduce) return; const r = b.getBoundingClientRect();
+      b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.25}px)`; });
+    b.addEventListener("pointerleave", () => b.style.transform = "");
+  });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+  $("#copyBtn").onclick = () => copyText("git clone https://github.com/yookojo/silent-speller.git\ncd silent-speller\n./silent-speller", "Copied. Paste it in Terminal.");
+  $("#themeBtn").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark"; drawIG();
+  };
+}
+
+initReactive();
+loadLM().then(() => { initTry(); initBayes(); initIG(); heroLoop(); })
+  .catch(e => { console.error(e); $("#heroCard").textContent = "Couldn't load the language model."; });
+</script>
+</body>
+</html>

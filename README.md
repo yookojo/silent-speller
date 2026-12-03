@@ -2,6 +2,8 @@
 
 **Type with your jaw.** No hands, no voice, no camera, just AirPods and a Mac.
 
+**[Try it in your browser →](https://yookojo.github.io/silent-speller/)** Your spacebar stands in for the jaw.
+
 <p align="center">
   <img src="docs/demo.gif" width="520" alt="Silent Speller typing the word hello, one yes/no question at a time">
   <br><sub>The real app typing "hello". The answers come from a simulated typist with the demo detector's measured error rates. About 2× speed.</sub>
