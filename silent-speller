@@ -1,0 +1,85 @@
+#!/bin/zsh
+# Silent Speller launcher. Run from the repo folder:  ./silent-speller [command]
+#
+#   ./silent-speller            first run: install + train on you; afterwards: type with your AirPods
+#   ./silent-speller setup      record and train your own detector (run again to add a round)
+#   ./silent-speller type       type with your AirPods
+#   ./silent-speller present    type with the probability shown (presentation mode)
+#   ./silent-speller practice   no AirPods needed: press g on the panel to "clench"
+#   ./silent-speller demo       watch a simulated typist:  ./silent-speller demo "hello world"
+#   ./silent-speller doctor     check that everything is installed and connected
+#   ./silent-speller install    only install (Python env, panel app, language model)
+set -e
+cd "$(dirname "$0")"
+ROOT=$PWD
+PY=$ROOT/.venv/bin/python
+APP=$ROOT/panel/build/Panel.app
+
+say()  { print -P "%F{blue}▸%f $1"; }
+fail() { print -P "%F{red}✗%f $1"; exit 1; }
+
+need_mac() {
+  [[ $(uname) == Darwin ]] || fail "Silent Speller needs macOS 14+ (Apple only gives AirPods motion to Mac/iOS apps)."
+  local v=$(sw_vers -productVersion | cut -d. -f1)
+  (( v >= 14 )) || fail "macOS 14 or newer is required (you have $(sw_vers -productVersion))."
+  xcode-select -p >/dev/null 2>&1 || fail "Install the Xcode Command Line Tools first:  xcode-select --install"
+  command -v python3 >/dev/null || fail "python3 not found. Install Python 3.10+ (python.org or Homebrew)."
+}
+
+install() {
+  if [[ ! -x $PY ]]; then
+    say "Creating the Python environment (.venv)…"
+    python3 -m venv .venv
+    $PY -m pip install -q --upgrade pip
+    $PY -m pip install -q -r requirements.txt
+  fi
+  if [[ ! -d $APP ]] || [[ -n $(find panel/Sources -newer "$APP/Contents/MacOS/Panel" 2>/dev/null) ]]; then
+    say "Building the panel app (Swift, about 30 s)…"
+    panel/build.sh >/dev/null
+  fi
+  if [[ ! -f data/corpus/train.txt ]]; then
+    say "Preparing the language model text…"
+    $PY -m speller.lm prepare
+  fi
+}
+
+panel() {
+  pkill -f 'python.* -m speller\.(app|setup|record)' 2>/dev/null || true   # an older speller still holding the ports
+  pkill -x Panel 2>/dev/null || true
+  sleep 0.3
+  open "$APP" --args "$@"
+  sleep 1.2
+}
+
+cmd=${1:-auto}; (( $# )) && shift
+case $cmd in
+  auto)
+    need_mac; install
+    if [[ -f data/me/models/clench_lr.json ]]; then
+      panel; exec $PY -m speller.app --live "$@"
+    fi
+    say "First run: we'll train a detector on your jaw (about 4 minutes)."
+    say "Put in your AirPods Pro, make them the Mac's sound output, then click the panel."
+    panel; $PY -m speller.setup
+    say "Done. Starting the speller…"
+    exec $PY -m speller.app --live ;;
+  setup)    need_mac; install; panel; exec $PY -m speller.setup "$@" ;;
+  type)     need_mac; install; panel; exec $PY -m speller.app --live "$@" ;;
+  present)  need_mac; install; panel --present; exec $PY -m speller.app --live "$@" ;;
+  practice) need_mac; install; panel --no-motion; exec $PY -m speller.app --manual "$@" ;;
+  demo)     need_mac; install; panel --no-motion; exec $PY -m speller.app --robot "${1:-hello world}" --autostart ;;
+  doctor)
+    need_mac
+    print "macOS $(sw_vers -productVersion) on $(uname -m)"
+    [[ -x $PY ]] && print "✓ Python environment ($($PY --version))" || print "✗ Python environment missing: run ./silent-speller"
+    [[ -d $APP ]] && print "✓ Panel app built" || print "✗ Panel app not built: run ./silent-speller"
+    [[ -f data/corpus/train.txt ]] && print "✓ Language model text ready" || print "✗ Language model text missing: run ./silent-speller"
+    if [[ -f data/me/profile.json ]]; then
+      print "✓ Your detector: $($PY -c 'import json; d=json.load(open("data/me/profile.json")); print("{:.0%} accurate, {:.2f} bits per answer, {} round(s)".format(d["accuracy"], d["bits_per_answer"], len(d["sessions"])))')"
+    else
+      print "• No personal detector yet: run ./silent-speller setup (the demo detector is used until then)"
+    fi ;;
+  install)  need_mac; install; say "Installed. Run ./silent-speller to start." ;;
+  help|-h|--help) sed -n 2,11p "$0" | sed 's/^# \{0,1\}//' ;;
+  *) fail "Unknown command '$cmd'. Try: ./silent-speller help" ;;
+esac

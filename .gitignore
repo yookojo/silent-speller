@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+ears/build/
+data/corpus/*.pkl
+data/corpus/train.txt
+data/corpus/heldout.txt
+.DS_Store
+panel/build/
+data/streams/
+
+# your own recordings and detector (made by ./silent-speller setup)
+data/me/
+AI_LOG.md
+
+# project/coursework material kept locally, not part of the app
+CLAUDE.md
+MAC_HANDOFF.md
+MATH_NOTES.md
+UI.md
+VIDEO_BRIEF.md
+analysis/
+design/
+ears/
+data/sessions/
+data/typing/
+data/phrases/raw/
+data/phrases/make_split.py
