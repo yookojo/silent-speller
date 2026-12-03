@@ -9,107 +9,67 @@
 <meta property="og:description" content="Type with your jaw using AirPods.">
 <meta property="og:image" content="https://nesu.dev/silent-speller/frost-3-gesture.png">
 <style>
-@font-face { font-family: "Atkinson"; src: url("site/AtkinsonHyperlegibleNext.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
-:root {
-  --ink: #1C1F26; --quiet: #A3A9B7; --hi: #5B6CFF; --commit: #FF6A1F; --undo: #E5484D;
-  --glass: rgba(255,255,255,.60); --rim: rgba(255,255,255,.75); --sheet: #F7F8FD; --line: rgba(163,169,183,.35);
-  --shadow: rgba(60,70,120,.20); --pool: rgba(91,108,255,.16); --wall: url("site/wallpaper-frost.jpg"); --wallc: #c9c3f0;
-}
-:root[data-theme="night"] {
-  --ink: #EEF0FF; --quiet: #7D84A6; --hi: #8FA2FF; --commit: #FF9A4D; --undo: #FF7B7B;
-  --glass: rgba(22,26,48,.58); --rim: rgba(255,255,255,.14); --sheet: #1A1E36; --line: rgba(125,132,166,.35);
-  --shadow: rgba(5,8,30,.45); --pool: rgba(143,162,255,.22); --wall: url("site/wallpaper-night.jpg"); --wallc: #1c2045;
-}
-* { box-sizing: border-box; }
-html { background: var(--wallc) var(--wall) center / cover fixed no-repeat; min-height: 100%; }
-body { margin: 0; font-family: "Atkinson", ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--ink);
-  line-height: 1.55; -webkit-font-smoothing: antialiased; }
-a { color: var(--hi); }
-.col { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+body { margin: 0; background: #fff; color: #111; font-family: "Times New Roman", Times, serif; font-size: 18px; line-height: 1.45; }
+a { color: #1a0dab; } a:visited { color: #551a8b; }
+.col { max-width: 660px; margin: 0 auto; padding: 0 16px; }
+header { padding: 34px 0 6px; }
+header h1 { font-size: 34px; font-weight: bold; margin: 0; }
+header p { margin: 4px 0 0; }
+header nav { margin-top: 6px; font-size: 16px; }
+header nav a { margin-right: 14px; }
+hr { border: 0; border-top: 1px solid #ccc; margin: 22px 0; }
 
-header { padding: 56px 0 28px; }
-header h1 { font-size: 28px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
-header p { margin: 4px 0 0; font-size: 17px; opacity: .72; }
-header nav { margin-top: 10px; font-size: 15px; display: flex; gap: 18px; }
+/* the speller panel: same layout as the app, plain colors */
+.panel { position: relative; border: 1px solid #bbb; border-radius: 6px; padding: 26px 30px 18px; background: #fafafa; user-select: none; -webkit-user-select: none; outline: none; }
+.typed { font-size: 40px; line-height: 1.15; min-height: 1.15em; white-space: pre; overflow: hidden; }
+.typed .new { color: #8a4b2a; animation: settle .8s ease-out forwards; }
+@keyframes settle { to { color: #111; } }
+.caret { display: inline-block; width: 2px; height: .8em; background: #999; vertical-align: -0.06em; margin-left: 1px; }
+.ask { text-align: center; color: #555; margin-top: 24px; min-height: 24px; }
+.group { display: flex; justify-content: center; align-items: center; gap: 26px; height: 82px; font-size: 50px; font-weight: bold; color: #2f3e6b; }
+.group.pulse { background: #eceef4; }
+.grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); row-gap: 6px; margin-top: 18px; font-size: 24px; text-align: center; }
+.grid span { color: #999; }
+.grid span.lit { color: #2f3e6b; font-weight: bold; }
+.grid svg { width: .85em; height: .85em; vertical-align: -0.08em; }
+.line { height: 2px; background: #ddd; margin-top: 20px; }
+.line i { display: block; height: 100%; width: 0; background: #555; }
+.bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 16px; color: #444; gap: 12px; }
+.bottom .hint { color: #777; white-space: nowrap; }
+kbd { font-family: inherit; font-size: 14px; padding: 0 5px; border: 1px solid #aaa; border-radius: 3px; background: #f2f2f2; color: #111; }
+.ghost { position: absolute; color: #a33; font-size: 40px; animation: out .5s ease-in forwards; pointer-events: none; }
+@keyframes out { to { transform: translateX(22px); opacity: 0; } }
+.toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #ffffe0; border: 1px solid #ccb; padding: 3px 10px; font-size: 15px; display: none; white-space: nowrap; }
+.toast.on { display: block; }
 
-/* the panel: same layout and tokens as the macOS app */
-.panel { position: relative; border-radius: 34px; padding: 40px 42px 30px; background: var(--glass);
-  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
-  border: 1px solid var(--rim); box-shadow: 0 24px 60px -20px var(--shadow); user-select: none; -webkit-user-select: none; outline: none; }
-.typed { font-size: 44px; font-weight: 300; line-height: 1.15; min-height: 1.15em; white-space: pre; overflow: hidden; }
-.typed .new { color: var(--commit); animation: settle .8s ease-out forwards; }
-@keyframes settle { to { color: var(--ink); } }
-.caret { display: inline-block; width: 2.5px; height: .82em; border-radius: 1.5px; background: var(--quiet); vertical-align: -0.08em; margin-left: 1px; }
-.ask { text-align: center; font-size: 17px; font-weight: 450; opacity: .62; margin-top: 34px; min-height: 26px; }
-.group { position: relative; display: flex; justify-content: center; align-items: center; gap: 30px; height: 96px;
-  font-size: 54px; font-weight: 600; color: var(--hi); }
-.group::before { content: ""; position: absolute; left: 50%; top: 50%; width: 260px; height: 130px; transform: translate(-50%,-50%);
-  background: radial-gradient(closest-side, var(--pool), transparent); border-radius: 50%; transition: transform .35s ease-out, opacity .35s; opacity: 0; }
-.group.on::before { opacity: 1; }
-.group.pulse::before { transform: translate(-50%,-50%) scale(1.5); opacity: 1; }
-.grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); row-gap: 8px; margin-top: 26px; font-size: 24px; text-align: center; }
-.grid span { color: var(--quiet); transition: opacity .25s; }
-.grid span.lit { color: var(--hi); font-weight: 650; }
-.grid svg { width: .9em; height: .9em; vertical-align: -0.1em; }
-.line { height: 3px; border-radius: 2px; background: var(--line); margin-top: 30px; overflow: hidden; }
-.line i { display: block; height: 100%; width: 0; background: var(--hi); }
-.bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 17px; gap: 12px; }
-.bottom .msg { opacity: .72; }
-.bottom .hint { display: flex; align-items: center; gap: 8px; opacity: .55; white-space: nowrap; }
-kbd { font: inherit; font-size: 13px; font-weight: 650; min-width: 26px; display: inline-block; text-align: center; padding: 2px 7px;
-  border-radius: 7px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 1.5px 0 var(--line); color: var(--ink); }
-.ghost { position: absolute; color: var(--undo); font-size: 44px; font-weight: 300; animation: out .5s ease-in forwards; pointer-events: none; }
-@keyframes out { to { transform: translateX(26px); opacity: 0; } }
-.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--sheet); border: 1px solid var(--line);
-  border-radius: 999px; padding: 7px 16px; font-size: 15px; font-weight: 550; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
-.toast.on { opacity: 1; }
-
-/* probability view (P) */
-.prob { margin-top: 26px; display: none; }
+.prob { margin-top: 18px; display: none; font-size: 15px; }
 .prob.on { display: block; }
-.row { display: grid; grid-template-columns: 22px 1fr 50px; gap: 10px; align-items: center; height: 26px; font-variant-numeric: tabular-nums; font-size: 15px; }
-.row b { font-weight: 600; text-align: center; font-size: 18px; }
-.row .t { height: 6px; border-radius: 3px; background: var(--line); position: relative; }
-.row .t i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--hi); transition: width .3s; }
-.row .t s { position: absolute; left: 90%; top: -5px; bottom: -5px; width: 1.5px; background: var(--quiet); }
-.row small { text-align: right; opacity: .7; }
-.probfoot { font-size: 14px; opacity: .65; margin-top: 8px; }
+.prob table { border-collapse: collapse; width: 100%; }
+.prob td { padding: 2px 6px; border-bottom: 1px solid #e4e4e4; }
+.prob td.bar div { height: 8px; background: #8a93ad; }
+.prob td.n { text-align: right; width: 60px; }
+.probfoot { color: #666; margin-top: 6px; }
 
-/* shortcut sheet (?) */
-.sheet { position: absolute; inset: 22px; border-radius: 24px; background: var(--sheet); border: 1px solid var(--line);
-  padding: 26px 28px; display: none; z-index: 2; overflow: auto; }
+.sheet { position: absolute; inset: 12px; background: #fff; border: 1px solid #999; padding: 16px 20px; display: none; z-index: 2; overflow: auto; }
 .sheet.on { display: block; }
-.sheet h3 { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
-.sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
-.sheet .k { display: flex; align-items: center; gap: 10px; font-size: 15px; height: 32px; }
-.sheet .k kbd { min-width: 54px; }
-.sheet p { font-size: 13px; opacity: .55; margin: 14px 0 0; }
+.sheet h3 { margin: 0 0 8px; font-size: 20px; }
+.sheet table td { padding: 3px 14px 3px 0; }
+.sheet p { font-size: 14px; color: #777; margin: 10px 0 0; }
 
-.under { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 4px 0; font-size: 15px; }
-.under button { font: inherit; background: none; border: 0; padding: 0; color: var(--hi); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.under span { opacity: .7; }
+.under { margin: 8px 2px 0; font-size: 16px; color: #444; }
+.under button { font: inherit; background: none; border: 0; padding: 0; color: #1a0dab; cursor: pointer; text-decoration: underline; margin-left: 10px; }
 
-/* plain text below */
-main.text { margin-top: 56px; padding-bottom: 60px; }
-.text section { margin-top: 40px; }
-.text h2 { font-size: 20px; font-weight: 650; margin: 0 0 8px; }
-.text p, .text li { font-size: 16.5px; opacity: .86; margin: 0 0 10px; }
-pre { background: var(--glass); border: 1px solid var(--rim); border-radius: 14px; padding: 14px 16px; overflow-x: auto;
-  font: 14.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-footer { font-size: 14px; opacity: .65; padding: 10px 0 50px; }
+.text h2 { font-size: 22px; margin: 0 0 6px; }
+.text p { margin: 0 0 10px; }
+pre { background: #f4f4f4; border: 1px solid #ccc; padding: 10px 12px; overflow-x: auto; font: 14px/1.6 Menlo, Monaco, Consolas, monospace; }
+footer { font-size: 14px; color: #666; padding: 4px 0 40px; }
 
 @media (max-width: 600px) {
-  header { padding-top: 32px; }
-  .panel { padding: 26px 18px 20px; border-radius: 26px; }
-  .typed, .ghost { font-size: 32px; }
-  .ask { margin-top: 22px; font-size: 15px; }
-  .group { font-size: 40px; gap: 18px; height: 76px; }
+  .panel { padding: 18px 14px 14px; }
+  .typed, .ghost { font-size: 30px; }
+  .group { font-size: 38px; gap: 16px; height: 64px; }
   .grid { font-size: 17px; }
-  .bottom { font-size: 14.5px; }
-  .sheet { inset: 10px; padding: 20px; }
-  .sheet .cols { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -117,8 +77,9 @@ footer { font-size: 14px; opacity: .65; padding: 10px 0 50px; }
   <header>
     <h1>Silent Speller</h1>
     <p>Type with your jaw using AirPods. No hands, no voice, no camera.</p>
-    <nav><a href="https://github.com/yookojo/silent-speller">GitHub</a><a href="#install">Install</a><a href="#how">How it works</a></nav>
+    <nav><a href="https://github.com/yookojo/silent-speller">Source code on GitHub</a> <a href="#install">Install</a> <a href="#how">How it works</a></nav>
   </header>
+  <hr>
 
   <div class="panel" id="panel" tabindex="0" aria-label="Speller. Press space to answer yes.">
     <div class="typed"><span id="typed"></span><span class="caret"></span></div>
@@ -126,28 +87,28 @@ footer { font-size: 14px; opacity: .65; padding: 10px 0 50px; }
     <div class="group" id="group"></div>
     <div class="grid" id="grid"></div>
     <div class="line"><i id="line"></i></div>
-    <div class="bottom"><span class="msg" id="msg"></span><span class="hint" id="hint"><kbd>?</kbd> Shortcuts</span></div>
+    <div class="bottom"><span class="msg" id="msg"></span><span class="hint" id="hint"><kbd>?</kbd> shortcuts</span></div>
     <div class="prob" id="prob"></div>
     <div class="toast" id="toast"></div>
     <div class="sheet" id="sheet">
       <h3>Keyboard shortcuts</h3>
-      <div class="cols">
-        <div class="k"><kbd>Space</kbd> Start, or clench</div>
-        <div class="k"><kbd>P</kbd> Show the probability</div>
-        <div class="k"><kbd>Esc</kbd> Pause</div>
-        <div class="k"><kbd>T</kbd> Light or dark theme</div>
-        <div class="k"><kbd>C</kbd> Copy typed text</div>
-        <div class="k"><kbd>?</kbd> Show or hide this list</div>
-      </div>
-      <p>Press any key to close</p>
+      <table>
+        <tr><td><kbd>Space</kbd></td><td>Start, or clench</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Show the probability</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Copy typed text</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show or hide this list</td></tr>
+      </table>
+      <p>Press any key to close.</p>
     </div>
   </div>
   <div class="under">
-    <span>On this page, the spacebar stands in for a jaw clench.</span>
+    On this page, the spacebar stands in for a jaw clench.
     <button id="robotBtn">Watch it type "hello"</button>
     <button id="resetBtn">Clear</button>
   </div>
 
+  <hr>
   <main class="text">
     <section id="how">
       <h2>How it works</h2>
@@ -156,11 +117,13 @@ footer { font-size: 14px; opacity: .65; padding: 10px 0 50px; }
       <p>Press <kbd>P</kbd> on the panel to see the probabilities change as you answer.</p>
     </section>
 
+    <hr>
     <section>
       <h2>Training on you</h2>
       <p>Every jaw is different, so the app's first run spends about four minutes recording you. Half the prompts ask you to clench. The other half ask you to turn your head, nod or talk without clenching. Then it fits a detector to your recordings and tests it on prompts it didn't train on. Your recordings stay on your Mac.</p>
     </section>
 
+    <hr>
     <section id="install">
       <h2>Install</h2>
       <p>You need a Mac with macOS 14 or newer, AirPods with head tracking (tested on AirPods Pro 2), Python 3.10+ and the Xcode Command Line Tools.</p>
@@ -170,10 +133,11 @@ cd silent-speller
       <p>The first run installs everything, trains on you, and then starts the speller. It's Mac only because Apple only gives AirPods motion to native Apple apps.</p>
     </section>
   </main>
+  <hr>
 
   <footer>
     Made for Stanford CS109, Fall 2026. Based on the idea behind <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0007481">Nomon</a> (Broderick &amp; MacKay, 2009).
-    This page uses a smaller language model than the app. <a href="https://github.com/yookojo/silent-speller/blob/main/LICENSE">MIT license</a>.
+    This page uses a smaller language model than the app. <a href="https://github.com/yookojo/silent-speller/blob/main/LICENSE">MIT license</a>.<br>Last updated December 2026.
   </footer>
 </div>
 
@@ -248,7 +212,6 @@ function draw(lit) {
     c.style.opacity = lit ? (lit[i] ? 1 : 0.55) : (0.45 + 0.55 * Math.sqrt(p[i] / mx));
   });
   $("group").innerHTML = lit ? SYM.map((_, i) => lit[i] ? `<span>${glyph(i)}</span>` : "").join("") : "";
-  $("group").classList.toggle("on", !!lit);
   $("group").querySelectorAll("svg").forEach(s => { s.style.width = ".8em"; s.style.height = ".8em"; });
   $("ask").textContent = lit ? "Is your letter here?" : "";
   if ($("prob").classList.contains("on")) drawProb(p);
@@ -256,8 +219,8 @@ function draw(lit) {
 function drawProb(p) {
   const top = p.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 5);
   const H = -p.reduce((s, x) => s + (x > 0 ? x * Math.log2(x) : 0), 0);
-  $("prob").innerHTML = top.map(([x, i]) => `<div class="row"><b>${i === SPACE ? "␣" : SYM[i]}</b><div class="t"><i style="width:${x * 100}%"></i><s></s></div><small>${(x * 100).toFixed(x < .1 ? 1 : 0)}%</small></div>`).join("")
-    + `<div class="probfoot">${H.toFixed(2)} bits of uncertainty left · typed at 90% (the tick)</div>`;
+  $("prob").innerHTML = "<table>" + top.map(([x, i]) => `<tr><td style="width:24px"><b>${i === SPACE ? "␣" : SYM[i]}</b></td><td class="bar"><div style="width:${x * 100}%"></div></td><td class="n">${(x * 100).toFixed(x < .1 ? 1 : 0)}%</td></tr>`).join("") + "</table>"
+    + `<div class="probfoot">${H.toFixed(2)} bits of uncertainty left. A letter is typed at 90%.</div>`;
 }
 function setText(newChar) {
   const t = dec.text, max = innerWidth < 600 ? 14 : 22, shown = t.length > max ? "…" + t.slice(-max) : t;
@@ -274,7 +237,7 @@ const msg = h => $("msg").innerHTML = h;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function runLine(ms) { const l = $("line"); l.style.transition = "none"; l.style.width = "0"; void l.offsetWidth; l.style.transition = `width ${ms}ms linear`; l.style.width = "100%"; }
 function stopLine() { const l = $("line"); l.style.transition = "none"; l.style.width = "0"; }
-function pulse() { const g = $("group"); g.classList.add("pulse"); setTimeout(() => g.classList.remove("pulse"), 300); }
+function pulse() { const g = $("group"); g.classList.add("pulse"); setTimeout(() => g.classList.remove("pulse"), 250); }
 
 /* the loop */
 const S = { running: false, token: 0, pressed: false, robot: null };
@@ -311,14 +274,10 @@ function keys(e) {
   else if (k === "escape") { S.robot = null; stop("Paused. Press space to continue."); }
   else if (k === "?" || k === "/" || k === "h") { $("sheet").classList.add("on"); }
   else if (k === "p") { $("prob").classList.toggle("on"); drawProb(dec.post()); }
-  else if (k === "t") theme(document.documentElement.dataset.theme === "night" ? "frost" : "night");
   else if (k === "c") { const t = dec.text.trim(); if (!t) toast("Nothing typed yet"); else navigator.clipboard?.writeText(t).then(() => toast("Copied. Paste anywhere."), () => toast("Couldn’t copy")); }
 }
-function theme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch (_) {} }
 
 (async () => {
-  let t = null; try { t = localStorage.getItem("theme"); } catch (_) {}
-  theme(t || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "frost"));
   buildGrid(); msg("Loading…");
   try { await loadLM(); } catch (e) { msg("Couldn’t load the language model."); return; }
   dec.reset(); setText(); draw(null); msg("Press space to start.");
