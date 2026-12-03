@@ -2,7 +2,7 @@
 
 **Type with your jaw.** No hands, no voice, no camera, just AirPods and a Mac.
 
-**[Try it in your browser →](https://yookojo.github.io/silent-speller/)** Your spacebar stands in for the jaw.
+**[Try it in your browser →](https://nesu.dev/silent-speller/)** Your spacebar stands in for the jaw.
 
 <p align="center">
   <img src="docs/demo.gif" width="520" alt="Silent Speller typing the word hello, one yes/no question at a time">
